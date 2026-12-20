@@ -16,7 +16,6 @@ const firstNames: string[] = [
     'Avery', 
     'Quinn'
 ];
-
 const lastNames: string[] = [
     'Testwell',
     'Sample',
