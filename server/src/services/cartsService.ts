@@ -13,9 +13,9 @@ type CartDevice = {
     id: number;
     asset_tag: string;
     serial: string;
-    item_type: string;
-    brand: string;
-    model: string;
+    item_type: string | null;
+    brand: string | null;
+    model: string | null;
     status: string;
     slot_number: number;
 };

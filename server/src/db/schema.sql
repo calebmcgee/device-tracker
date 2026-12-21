@@ -27,16 +27,15 @@ CREATE TABLE devices (
     id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     asset_tag TEXT NOT NULL UNIQUE,
     serial CITEXT NOT NULL UNIQUE,
-    item_type TEXT NOT NULL,
-    brand TEXT NOT NULL,
-    model TEXT NOT NULL,
+    item_type TEXT,
+    brand TEXT,
+    model TEXT,
     description TEXT,
     purchase_date DATE,
     is_enrolled BOOLEAN NOT NULL DEFAULT false,
     status TEXT NOT NULL DEFAULT 'working' CHECK (status IN ('working', 'broken', 'missing', 'retired')),
     cart_id INTEGER REFERENCES carts(id),
-    slot_number INTEGER,
-    UNIQUE (cart_id, slot_number)
+    slot_number INTEGER
 );
 
 CREATE TABLE loans (
