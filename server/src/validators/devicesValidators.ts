@@ -1,11 +1,7 @@
 import { body, param, query } from 'express-validator';
-import { POSITIVE_INTEGER } from '../middleware/validate';
+import { isNotNull, POSITIVE_INTEGER } from '../middleware/validate';
 
 const STATUSES = ['working', 'broken', 'missing', 'retired'];
-
-function isNotNull(value: unknown): boolean {
-    return value !== null;
-}
 
 export const deviceIdRules = [param('id', 'Device id must be a positive whole number').isInt(POSITIVE_INTEGER).toInt()];
 

@@ -1,5 +1,5 @@
 import { DatabaseError } from 'pg';
-import pool from '../db/pool';
+import pool, { UNIQUE_VIOLATION } from '../db/pool';
 
 type Device = {
     id: number;
@@ -27,7 +27,7 @@ type StatusChange = {
     changed_by: string;
 };
 
-type DeviceWithHistory = Device & { history: StatusChange[] };
+export type DeviceWithHistory = Device & { history: StatusChange[] };
 
 export type NewDevice = {
     asset_tag: string;
@@ -50,8 +50,6 @@ type MoveResult =
     | { problem: 'cart_not_found' }
     | { problem: 'invalid_slot'; maxCapacity: number }
     | { problem: 'label_taken'; existing: ExistingDevice };
-
-const UNIQUE_VIOLATION = '23505';
 
 const selectDevices = `
     SELECT devices.id, devices.asset_tag, devices.serial, devices.item_type, devices.brand, devices.model,
