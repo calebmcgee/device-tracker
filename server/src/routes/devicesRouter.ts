@@ -9,6 +9,7 @@ import {
     updateDevice
 } from '../controllers/devicesController';
 import { assignDevice, returnDevice } from '../controllers/loansController';
+import { createRepair } from '../controllers/repairsController';
 import { requireAdmin } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import {
@@ -21,6 +22,7 @@ import {
     updateDeviceRules
 } from '../validators/devicesValidators';
 import { assignDeviceRules } from '../validators/loansValidators';
+import { createRepairRules } from '../validators/repairsValidators';
 
 const devicesRouter = Router();
 
@@ -33,5 +35,6 @@ devicesRouter.post('/:id/move', requireAdmin, deviceIdRules, moveDeviceRules, va
 devicesRouter.post('/:id/status', requireAdmin, deviceIdRules, changeStatusRules, validate, changeStatus);
 devicesRouter.post('/:id/assign', requireAdmin, deviceIdRules, assignDeviceRules, validate, assignDevice);
 devicesRouter.post('/:id/return', requireAdmin, deviceIdRules, validate, returnDevice);
+devicesRouter.post('/:id/repairs', requireAdmin, deviceIdRules, createRepairRules, validate, createRepair);
 
 export default devicesRouter;

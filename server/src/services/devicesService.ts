@@ -1,4 +1,4 @@
-import { DatabaseError } from 'pg';
+import { DatabaseError, type PoolClient } from 'pg';
 import pool, { UNIQUE_VIOLATION } from '../db/pool';
 
 type Device = {
@@ -211,21 +211,28 @@ export async function moveDevice(
     return { device: await getDeviceById(id) };
 }
 
+export async function saveStatusChange(
+    client: PoolClient,
+    id: number,
+    newStatus: string,
+    userId: number
+): Promise<void> {
+    const result = await client.query<{ status: string }>('SELECT status FROM devices WHERE id = $1 FOR UPDATE', [id]);
+
+    if (result.rows.length > 0 && result.rows[0].status !== newStatus) {
+        await client.query('UPDATE devices SET status = $1 WHERE id = $2', [newStatus, id]);
+        await client.query(
+            'INSERT INTO status_history (device_id, changed_by, old_status, new_status) VALUES ($1, $2, $3, $4)',
+            [id, userId, result.rows[0].status, newStatus]
+        );
+    }
+}
+
 export async function changeStatus(id: number, newStatus: string, userId: number): Promise<DeviceWithHistory | null> {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
-        const result = await client.query<{ status: string }>('SELECT status FROM devices WHERE id = $1 FOR UPDATE', [
-            id
-        ]);
-
-        if (result.rows.length > 0 && result.rows[0].status !== newStatus) {
-            await client.query('UPDATE devices SET status = $1 WHERE id = $2', [newStatus, id]);
-            await client.query(
-                'INSERT INTO status_history (device_id, changed_by, old_status, new_status) VALUES ($1, $2, $3, $4)',
-                [id, userId, result.rows[0].status, newStatus]
-            );
-        }
+        await saveStatusChange(client, id, newStatus, userId);
         await client.query('COMMIT');
     } catch (error) {
         await client.query('ROLLBACK');

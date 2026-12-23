@@ -7,6 +7,7 @@ import { requireLogin } from './middleware/auth';
 import authRouter from './routes/authRouter';
 import cartRoutes from './routes/cartsRouter';
 import devicesRouter from './routes/devicesRouter';
+import repairsRouter from './routes/repairsRouter';
 import studentsRouter from './routes/studentsRouter';
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
@@ -45,6 +46,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/carts', requireLogin, cartRoutes);
 app.use('/api/devices', requireLogin, devicesRouter);
 app.use('/api/students', requireLogin, studentsRouter);
+app.use('/api/repairs', requireLogin, repairsRouter);
 
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
     if (error instanceof SyntaxError) {
