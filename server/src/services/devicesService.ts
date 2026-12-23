@@ -1,3 +1,4 @@
+import { DatabaseError } from 'pg';
 import pool from '../db/pool';
 
 type Device = {
@@ -38,6 +39,19 @@ export type NewDevice = {
     purchase_date: string | null;
     is_enrolled: boolean;
 };
+
+type UpdateResult = DeviceWithHistory | 'not_found' | 'duplicate_tag' | 'duplicate_serial';
+
+type ExistingDevice = { id: number; asset_tag: string; serial: string; status: string };
+
+type MoveResult =
+    | { device: DeviceWithHistory | null }
+    | { problem: 'device_not_found' }
+    | { problem: 'cart_not_found' }
+    | { problem: 'invalid_slot'; maxCapacity: number }
+    | { problem: 'label_taken'; existing: ExistingDevice };
+
+const UNIQUE_VIOLATION = '23505';
 
 const selectDevices = `
     SELECT devices.id, devices.asset_tag, devices.serial, devices.item_type, devices.brand, devices.model,
@@ -117,4 +131,109 @@ export async function createDevice(device: NewDevice): Promise<DeviceWithHistory
         return null;
     }
     return getDeviceById(result.rows[0].id);
+}
+
+export async function updateDevice(id: number, changes: Partial<NewDevice>): Promise<UpdateResult> {
+    const current = await getDeviceById(id);
+    if (!current) {
+        return 'not_found';
+    }
+
+    const updated = { ...current, ...changes };
+    try {
+        await pool.query(
+            `UPDATE devices
+            SET asset_tag = $1, serial = $2, item_type = $3, brand = $4, model = $5,
+                description = $6, purchase_date = $7, is_enrolled = $8
+            WHERE id = $9`,
+            [
+                updated.asset_tag,
+                updated.serial,
+                updated.item_type,
+                updated.brand,
+                updated.model,
+                updated.description,
+                updated.purchase_date,
+                updated.is_enrolled,
+                id
+            ]
+        );
+    } catch (error) {
+        if (error instanceof DatabaseError && error.code === UNIQUE_VIOLATION) {
+            return error.constraint === 'devices_asset_tag_key' ? 'duplicate_tag' : 'duplicate_serial';
+        }
+        throw error;
+    }
+    return (await getDeviceById(id)) ?? 'not_found';
+}
+
+export async function removeFromCart(id: number): Promise<DeviceWithHistory | null> {
+    await pool.query('UPDATE devices SET cart_id = NULL, slot_number = NULL WHERE id = $1', [id]);
+    return getDeviceById(id);
+}
+
+export async function moveDevice(
+    id: number,
+    cartNumber: number,
+    slotNumber: number,
+    confirm: boolean
+): Promise<MoveResult> {
+    const device = await getDeviceById(id);
+    if (!device) {
+        return { problem: 'device_not_found' };
+    }
+
+    const cartResult = await pool.query<{ id: number; max_capacity: number }>(
+        'SELECT id, max_capacity FROM carts WHERE cart_number = $1',
+        [cartNumber]
+    );
+    if (cartResult.rows.length === 0) {
+        return { problem: 'cart_not_found' };
+    }
+
+    const cart = cartResult.rows[0];
+    if (slotNumber > cart.max_capacity) {
+        return { problem: 'invalid_slot', maxCapacity: cart.max_capacity };
+    }
+
+    if (!confirm) {
+        const existingResult = await pool.query<ExistingDevice>(
+            `SELECT id, asset_tag, serial, status
+            FROM devices
+            WHERE cart_id = $1 AND slot_number = $2 AND id <> $3
+            ORDER BY id`,
+            [cart.id, slotNumber, id]
+        );
+        if (existingResult.rows.length > 0) {
+            return { problem: 'label_taken', existing: existingResult.rows[0] };
+        }
+    }
+
+    await pool.query('UPDATE devices SET cart_id = $1, slot_number = $2 WHERE id = $3', [cart.id, slotNumber, id]);
+    return { device: await getDeviceById(id) };
+}
+
+export async function changeStatus(id: number, newStatus: string, userId: number): Promise<DeviceWithHistory | null> {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const result = await client.query<{ status: string }>('SELECT status FROM devices WHERE id = $1 FOR UPDATE', [
+            id
+        ]);
+
+        if (result.rows.length > 0 && result.rows[0].status !== newStatus) {
+            await client.query('UPDATE devices SET status = $1 WHERE id = $2', [newStatus, id]);
+            await client.query(
+                'INSERT INTO status_history (device_id, changed_by, old_status, new_status) VALUES ($1, $2, $3, $4)',
+                [id, userId, result.rows[0].status, newStatus]
+            );
+        }
+        await client.query('COMMIT');
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
+    return getDeviceById(id);
 }
