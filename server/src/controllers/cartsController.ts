@@ -28,3 +28,20 @@ export async function createCart(req: Request, res: Response): Promise<void> {
     }
     res.status(201).json(cart);
 }
+
+export async function deleteCart(req: Request, res: Response): Promise<void> {
+    const { id } = matchedData(req);
+
+    const cart = await cartService.getCartById(id);
+    if (!cart) {
+        res.status(404).json({ error: 'Cart not found' });
+        return;
+    }
+
+    const deleted = await cartService.deleteCart(id);
+    if (!deleted) {
+        res.status(409).json({ error: `Cart ${cart.cart_number} still has devices in it (${cart.devices.length})` });
+        return;
+    }
+    res.status(204).end();
+}

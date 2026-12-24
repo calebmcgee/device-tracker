@@ -1,4 +1,5 @@
-import pool from '../db/pool';
+import { DatabaseError } from 'pg';
+import pool, { FOREIGN_KEY_VIOLATION } from '../db/pool';
 
 type Cart = {
     id: number;
@@ -58,4 +59,16 @@ export async function createCart(cartNumber: number, roomNumber: string | null, 
         [cartNumber, roomNumber, maxCapacity]
     );
     return result.rows[0] ?? null;
+}
+
+export async function deleteCart(id: number): Promise<boolean> {
+    try {
+        await pool.query('DELETE FROM carts WHERE id = $1', [id]);
+        return true;
+    } catch (error) {
+        if (error instanceof DatabaseError && error.code === FOREIGN_KEY_VIOLATION) {
+            return false;
+        }
+        throw error;
+    }
 }
