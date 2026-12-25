@@ -1,3 +1,4 @@
+import path from 'node:path';
 import connectPgSimple from 'connect-pg-simple';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import session from 'express-session';
@@ -16,6 +17,7 @@ if (!SESSION_SECRET) {
 }
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+const CLIENT_DIST = path.join(__dirname, '../../client/dist');
 const PgSession = connectPgSimple(session);
 
 const app = express();
@@ -47,6 +49,14 @@ app.use('/api/carts', requireLogin, cartRoutes);
 app.use('/api/devices', requireLogin, devicesRouter);
 app.use('/api/students', requireLogin, studentsRouter);
 app.use('/api/repairs', requireLogin, repairsRouter);
+app.use('/api', (req: Request, res: Response) => {
+    res.status(404).json({ error: 'Not found' });
+});
+
+app.use(express.static(CLIENT_DIST));
+app.get('/*path', (req: Request, res: Response) => {
+    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+});
 
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
     if (error instanceof SyntaxError) {
