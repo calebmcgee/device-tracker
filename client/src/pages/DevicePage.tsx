@@ -77,11 +77,19 @@ export default function DevicePage({ isAdmin }: DevicePageProps) {
         }
     }
 
-    function handleReport(damageNote: string, markBroken: boolean): Promise<boolean> {
-        return save(async () => {
-            await createRepair(deviceId, damageNote, markBroken);
+    async function handleReport(damageNote: string, markBroken: boolean): Promise<boolean> {
+        let sortedAs = '';
+        const saved = await save(async () => {
+            const repair = await createRepair(deviceId, damageNote, markBroken);
+            if (repair.category && repair.priority) {
+                sortedAs = `${repair.category}, ${repair.priority} priority`;
+            }
             return getDevice(id);
         }, 'Damage reported');
+        if (saved && sortedAs) {
+            setMessage(`Damage reported: ${sortedAs}`);
+        }
+        return saved;
     }
 
     return (

@@ -1,8 +1,8 @@
 import { body, param, query } from 'express-validator';
 import { isNotNull, POSITIVE_INTEGER } from '../middleware/validate';
 
-const CATEGORIES = ['screen', 'keyboard', 'battery', 'charging', 'case', 'software', 'other'];
-const PRIORITIES = ['low', 'medium', 'high'];
+export const CATEGORIES = ['screen', 'keyboard', 'battery', 'charging', 'case', 'software', 'other'];
+export const PRIORITIES = ['low', 'medium', 'high'];
 const REPAIR_STATUSES = ['open', 'in_progress', 'done'];
 
 export const repairIdRules = [param('id', 'Repair id must be a positive whole number').isInt(POSITIVE_INTEGER).toInt()];

@@ -9,6 +9,7 @@
         "test": "node --env-file=.env.test node_modules/jest/bin/jest.js --runInBand"
     },
     "dependencies": {
+        "@google/genai": "^3.12.0",
         "bcrypt": "^6.0.0",
         "connect-pg-simple": "^10.0.0",
         "express": "^5.3.0",

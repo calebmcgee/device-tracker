@@ -7,10 +7,13 @@ type ReportDamageFormProps = {
 export default function ReportDamageForm({ onReport }: ReportDamageFormProps) {
     const [damageNote, setDamageNote] = useState('');
     const [markBroken, setMarkBroken] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     async function handleSubmit(event: SubmitEvent) {
         event.preventDefault();
+        setSaving(true);
         const saved = await onReport(damageNote, markBroken);
+        setSaving(false);
         if (saved) {
             setDamageNote('');
             setMarkBroken(false);
@@ -36,7 +39,9 @@ export default function ReportDamageForm({ onReport }: ReportDamageFormProps) {
                     Also mark this device as broken
                 </label>
             </p>
-            <button type="submit">Report damage</button>
+            <button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Report damage'}
+            </button>
         </form>
     );
 }

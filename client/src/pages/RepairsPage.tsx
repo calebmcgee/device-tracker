@@ -17,7 +17,7 @@ type RepairsPageProps = {
 
 export default function RepairsPage({ isAdmin }: RepairsPageProps) {
     const [repairs, setRepairs] = useState<Repair[]>([]);
-    const [status, setStatus] = useState('');
+    const [status, setStatus] = useState('open');
     const [priority, setPriority] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

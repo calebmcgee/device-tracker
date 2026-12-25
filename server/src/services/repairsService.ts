@@ -1,4 +1,5 @@
 import pool from '../db/pool';
+import { classifyDamageNote } from './damageNotesService';
 import { getDeviceById, saveStatusChange } from './devicesService';
 
 type Repair = {
@@ -70,6 +71,11 @@ export async function createRepair(
         throw error;
     } finally {
         client.release();
+    }
+
+    const classification = await classifyDamageNote(damageNote);
+    if (classification) {
+        return updateRepair(repairId, classification);
     }
     return getRepairById(repairId);
 }
